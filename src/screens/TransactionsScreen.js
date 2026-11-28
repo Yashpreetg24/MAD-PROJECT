@@ -1,19 +1,26 @@
 import React from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
 import EmptyState from '../components/EmptyState';
 import ScreenContainer from '../components/ScreenContainer';
 import TransactionItem from '../components/TransactionItem';
+import { useTransactions } from '../context/TransactionContext';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 import { formatCurrency } from '../utils/formatters';
 
 export default function TransactionsScreen() {
   const navigation = useNavigation();
+  const { transactions, isLoading, error } = useTransactions();
 
-  // Transactions will be loaded from AsyncStorage in Phase 3
-  const transactions = [];
   const incomeCount = 0;
   const expenseCount = 0;
   const totalIncome = 0;
@@ -65,22 +72,37 @@ export default function TransactionsScreen() {
       </View>
 
       {/* Transaction List */}
-      <FlatList
-        data={transactions}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <TransactionItem transaction={item} />}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={
-          transactions.length === 0 ? styles.emptyListContent : styles.listContent
-        }
-        ListEmptyComponent={
+      {isLoading ? (
+        <View style={styles.centerState}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.stateText}>Loading transactions...</Text>
+        </View>
+      ) : error ? (
+        <View style={styles.centerState}>
           <EmptyState
-            icon="receipt-outline"
-            title="No transactions recorded"
-            subtitle="Your income and expense history will appear here once you add your first transaction."
+            icon="alert-circle-outline"
+            title="Storage Error"
+            subtitle={error}
           />
-        }
-      />
+        </View>
+      ) : (
+        <FlatList
+          data={transactions}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => <TransactionItem transaction={item} />}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={
+            transactions.length === 0 ? styles.emptyListContent : styles.listContent
+          }
+          ListEmptyComponent={
+            <EmptyState
+              icon="receipt-outline"
+              title="No transactions recorded"
+              subtitle="Your income and expense history will appear here once you add your first transaction."
+            />
+          }
+        />
+      )}
     </ScreenContainer>
   );
 }
@@ -159,5 +181,15 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     paddingBottom: spacing.xl,
+  },
+  centerState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  stateText: {
+    ...typography.body,
+    color: colors.textSecondary,
   },
 });

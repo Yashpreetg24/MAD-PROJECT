@@ -1,5 +1,12 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import {
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 
@@ -8,18 +15,20 @@ import EmptyState from '../components/EmptyState';
 import ScreenContainer from '../components/ScreenContainer';
 import SectionHeader from '../components/SectionHeader';
 import TransactionItem from '../components/TransactionItem';
+import { useTransactions } from '../context/TransactionContext';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 import { formatCurrency } from '../utils/formatters';
 
 export default function DashboardScreen() {
   const navigation = useNavigation();
+  const { transactions, isLoading, error } = useTransactions();
 
-  // Dynamic values will be wired from stored transactions in Phase 3
+  // Full dynamic calculations will be wired in Milestone 10
   const totalBalance = 0;
   const totalIncome = 0;
   const totalExpenses = 0;
   const monthlyExpenses = 0;
-  const recentTransactions = [];
+  const recentTransactions = transactions.slice(0, 5);
 
   const currentMonthLabel = new Date().toLocaleDateString('en-IN', {
     month: 'long',
@@ -130,7 +139,18 @@ export default function DashboardScreen() {
           actionLabel="See All"
           onActionPress={() => navigation.navigate('Transactions')}
         />
-        {recentTransactions.length === 0 ? (
+        {isLoading ? (
+          <Card style={styles.stateCard}>
+            <ActivityIndicator size="small" color={colors.primary} />
+            <Text style={styles.stateText}>Loading saved transactions...</Text>
+          </Card>
+        ) : error ? (
+          <EmptyState
+            icon="alert-circle-outline"
+            title="Unable to load transactions"
+            subtitle={error}
+          />
+        ) : recentTransactions.length === 0 ? (
           <EmptyState
             icon="receipt-outline"
             title="No transactions yet"
@@ -295,5 +315,16 @@ const styles = StyleSheet.create({
   progressCaption: {
     ...typography.caption,
     color: colors.textMuted,
+  },
+  stateCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.lg,
+  },
+  stateText: {
+    ...typography.body,
+    color: colors.textSecondary,
   },
 });
