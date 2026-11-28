@@ -47,6 +47,24 @@ export function formatCurrency(amount) {
 }
 
 /**
+ * Format a numeric amount compactly for narrow chart labels (e.g., "₹1.2k", "₹1.5L").
+ */
+export function formatCompactCurrency(amount) {
+  const value = Math.abs(Number(amount) || 0);
+  const sign = Number(amount) < 0 ? '-' : '';
+  if (value >= 10000000) {
+    return `${sign}${CURRENCY.symbol}${(value / 10000000).toFixed(1).replace(/\.0$/, '')}Cr`;
+  }
+  if (value >= 100000) {
+    return `${sign}${CURRENCY.symbol}${(value / 100000).toFixed(1).replace(/\.0$/, '')}L`;
+  }
+  if (value >= 1000) {
+    return `${sign}${CURRENCY.symbol}${(value / 1000).toFixed(1).replace(/\.0$/, '')}k`;
+  }
+  return `${sign}${CURRENCY.symbol}${Math.round(value)}`;
+}
+
+/**
  * Format an ISO date string into a readable short date (e.g., "28 Nov 2026").
  */
 export function formatDate(dateString) {

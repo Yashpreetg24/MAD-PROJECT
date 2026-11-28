@@ -13,7 +13,7 @@ import {
   calculateCategoryBreakdown,
   calculateMonthlyTrend,
 } from '../utils/calculations';
-import { formatCurrency } from '../utils/formatters';
+import { formatCompactCurrency, formatCurrency } from '../utils/formatters';
 
 export default function AnalyticsScreen() {
   const { transactions, summary } = useTransactions();
@@ -69,13 +69,21 @@ export default function AnalyticsScreen() {
             <View style={styles.kpiRow}>
               <Card style={styles.kpiCard}>
                 <Text style={styles.kpiLabel}>Monthly Expenses</Text>
-                <Text style={[styles.kpiValue, { color: colors.expense }]}>
+                <Text
+                  style={[styles.kpiValue, { color: colors.expense }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {formatCurrency(monthlyExpenses)}
                 </Text>
               </Card>
               <Card style={styles.kpiCard}>
                 <Text style={styles.kpiLabel}>Monthly Income</Text>
-                <Text style={[styles.kpiValue, { color: colors.income }]}>
+                <Text
+                  style={[styles.kpiValue, { color: colors.income }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
                   {formatCurrency(monthlyIncome)}
                 </Text>
               </Card>
@@ -153,8 +161,14 @@ export default function AnalyticsScreen() {
                   );
                   return (
                     <View key={bucket.key} style={styles.barColumn}>
-                      <Text style={styles.barAmount} numberOfLines={1}>
-                        {bucket.expenses > 0 ? formatCurrency(bucket.expenses) : '—'}
+                      <Text
+                        style={styles.barAmount}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                      >
+                        {bucket.expenses > 0
+                          ? formatCompactCurrency(bucket.expenses)
+                          : '—'}
                       </Text>
                       <View style={styles.barTrack}>
                         <View
@@ -209,8 +223,10 @@ export default function AnalyticsScreen() {
                             color={item.color}
                           />
                         </View>
-                        <View>
-                          <Text style={styles.categoryName}>{item.label}</Text>
+                        <View style={styles.categoryTextGroup}>
+                          <Text style={styles.categoryName} numberOfLines={1}>
+                            {item.label}
+                          </Text>
                           <Text style={styles.categoryCount}>
                             {item.count}{' '}
                             {item.count === 1 ? 'transaction' : 'transactions'}
@@ -273,6 +289,7 @@ const styles = StyleSheet.create({
   },
   kpiCard: {
     flex: 1,
+    minWidth: 0,
   },
   kpiLabel: {
     ...typography.caption,
@@ -389,9 +406,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   categoryLeft: {
+    flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    marginRight: spacing.sm,
+  },
+  categoryTextGroup: {
+    flex: 1,
+    minWidth: 0,
   },
   categoryIcon: {
     width: 34,
@@ -410,6 +434,7 @@ const styles = StyleSheet.create({
   },
   categoryRight: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   categoryAmount: {
     ...typography.bodyMedium,

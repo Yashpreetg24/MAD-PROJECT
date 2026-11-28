@@ -3,9 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing } from '../theme';
 
-export default function ScreenContainer({ children, style }) {
+export default function ScreenContainer({
+  children,
+  style,
+  edges = ['top'],
+}) {
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.safeArea} edges={edges}>
       <View style={[styles.container, style]}>{children}</View>
     </SafeAreaView>
   );

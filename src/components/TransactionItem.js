@@ -77,6 +77,7 @@ const styles = StyleSheet.create({
   },
   details: {
     flex: 1,
+    minWidth: 0,
     marginRight: spacing.sm,
   },
   title: {
@@ -91,6 +92,7 @@ const styles = StyleSheet.create({
   amount: {
     ...typography.bodyMedium,
     fontWeight: '700',
+    flexShrink: 0,
   },
   deleteButton: {
     marginLeft: spacing.sm,

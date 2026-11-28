@@ -50,7 +50,7 @@ export default function DashboardScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View>
+          <View style={styles.headerLeft}>
             <Text style={styles.greeting}>Welcome back</Text>
             <Text style={styles.appTitle}>ExpenseFlow</Text>
           </View>
@@ -83,9 +83,15 @@ export default function DashboardScreen() {
               <View style={[styles.statIcon, { backgroundColor: 'rgba(16, 185, 129, 0.18)' }]}>
                 <Ionicons name="arrow-down" size={16} color={colors.income} />
               </View>
-              <View>
+              <View style={styles.statTextGroup}>
                 <Text style={styles.statLabel}>Total Income</Text>
-                <Text style={styles.statValue}>{formatCurrency(totalIncome)}</Text>
+                <Text
+                  style={styles.statValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {formatCurrency(totalIncome)}
+                </Text>
               </View>
             </View>
 
@@ -93,9 +99,15 @@ export default function DashboardScreen() {
               <View style={[styles.statIcon, { backgroundColor: 'rgba(239, 68, 68, 0.18)' }]}>
                 <Ionicons name="arrow-up" size={16} color={colors.expense} />
               </View>
-              <View>
+              <View style={styles.statTextGroup}>
                 <Text style={styles.statLabel}>Total Expenses</Text>
-                <Text style={styles.statValue}>{formatCurrency(totalExpenses)}</Text>
+                <Text
+                  style={styles.statValue}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {formatCurrency(totalExpenses)}
+                </Text>
               </View>
             </View>
           </View>
@@ -119,9 +131,15 @@ export default function DashboardScreen() {
         />
         <Card>
           <View style={styles.summaryRow}>
-            <View>
+            <View style={styles.summaryTextGroup}>
               <Text style={styles.summaryLabel}>This Month&apos;s Expenses</Text>
-              <Text style={styles.summaryAmount}>{formatCurrency(monthlyExpenses)}</Text>
+              <Text
+                style={styles.summaryAmount}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {formatCurrency(monthlyExpenses)}
+              </Text>
             </View>
             <View style={styles.summaryIconBox}>
               <Ionicons name="trending-down-outline" size={22} color={colors.primary} />
@@ -198,6 +216,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.md,
   },
+  headerLeft: {
+    flex: 1,
+    marginRight: spacing.sm,
+  },
   greeting: {
     ...typography.caption,
     color: colors.textMuted,
@@ -262,9 +284,14 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+  },
+  statTextGroup: {
+    flex: 1,
+    minWidth: 0,
   },
   statIcon: {
     width: 34,
@@ -303,6 +330,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.md,
+  },
+  summaryTextGroup: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: spacing.sm,
   },
   summaryLabel: {
     ...typography.caption,

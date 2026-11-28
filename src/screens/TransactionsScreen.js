@@ -105,7 +105,7 @@ export default function TransactionsScreen() {
     <ScreenContainer>
       {/* Header */}
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerLeft}>
           <Text style={styles.title}>Transactions</Text>
           <Text style={styles.subtitle}>
             {filteredTransactions.length} of {transactions.length}{' '}
@@ -321,6 +321,11 @@ const styles = StyleSheet.create({
     paddingTop: spacing.md,
     marginBottom: spacing.md,
   },
+  headerLeft: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: spacing.sm,
+  },
   title: {
     ...typography.h1,
     color: colors.textPrimary,
@@ -352,6 +357,7 @@ const styles = StyleSheet.create({
   },
   indicatorCard: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: colors.surface,
     borderRadius: radius.md,
     padding: spacing.md,

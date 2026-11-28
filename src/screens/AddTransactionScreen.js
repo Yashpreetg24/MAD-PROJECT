@@ -175,7 +175,9 @@ export default function AddTransactionScreen() {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer
+      edges={Platform.OS === 'ios' ? ['bottom'] : ['top', 'bottom']}
+    >
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}

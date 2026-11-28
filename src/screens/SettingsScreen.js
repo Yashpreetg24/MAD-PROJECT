@@ -107,7 +107,7 @@ export default function SettingsScreen() {
         <SectionHeader title="Data Management" />
         <Card>
           <View style={styles.dataSummaryRow}>
-            <View>
+            <View style={styles.dataTextGroup}>
               <Text style={styles.dataTitle}>Stored Transactions</Text>
               <Text style={styles.dataSubtitle}>
                 {transactions.length}{' '}
@@ -198,6 +198,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
+    marginRight: spacing.sm,
   },
   infoIconBox: {
     width: 32,
@@ -215,12 +216,19 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'right',
   },
   dataSummaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.md,
+  },
+  dataTextGroup: {
+    flex: 1,
+    minWidth: 0,
+    marginRight: spacing.sm,
   },
   dataTitle: {
     ...typography.bodyMedium,
