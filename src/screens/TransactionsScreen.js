@@ -1,31 +1,163 @@
 import React from 'react';
-import { StyleSheet, Text } from 'react-native';
-import Card from '../components/Card';
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+
+import EmptyState from '../components/EmptyState';
 import ScreenContainer from '../components/ScreenContainer';
-import { colors, spacing, typography } from '../theme';
+import TransactionItem from '../components/TransactionItem';
+import { colors, radius, shadows, spacing, typography } from '../theme';
+import { formatCurrency } from '../utils/formatters';
 
 export default function TransactionsScreen() {
+  const navigation = useNavigation();
+
+  // Transactions will be loaded from AsyncStorage in Phase 3
+  const transactions = [];
+  const incomeCount = 0;
+  const expenseCount = 0;
+  const totalIncome = 0;
+  const totalExpenses = 0;
+
   return (
-    <ScreenContainer style={styles.container}>
-      <Text style={styles.title}>Transactions</Text>
-      <Card>
-        <Text style={styles.subtitle}>Your transaction history will appear here.</Text>
-      </Card>
+    <ScreenContainer>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.title}>Transactions</Text>
+          <Text style={styles.subtitle}>
+            {transactions.length}{' '}
+            {transactions.length === 1 ? 'entry' : 'entries'} recorded
+          </Text>
+        </View>
+
+        <TouchableOpacity
+          style={styles.addButton}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('AddTransaction')}
+        >
+          <Ionicons name="add" size={20} color={colors.textInverse} />
+          <Text style={styles.addButtonText}>Add</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Income vs Expense Visual Indicator Strip */}
+      <View style={styles.indicatorRow}>
+        <View style={[styles.indicatorCard, { borderLeftColor: colors.income }]}>
+          <View style={styles.indicatorHeader}>
+            <View style={[styles.dot, { backgroundColor: colors.income }]} />
+            <Text style={styles.indicatorLabel}>Income ({incomeCount})</Text>
+          </View>
+          <Text style={[styles.indicatorAmount, { color: colors.income }]}>
+            +{formatCurrency(totalIncome)}
+          </Text>
+        </View>
+
+        <View style={[styles.indicatorCard, { borderLeftColor: colors.expense }]}>
+          <View style={styles.indicatorHeader}>
+            <View style={[styles.dot, { backgroundColor: colors.expense }]} />
+            <Text style={styles.indicatorLabel}>Expenses ({expenseCount})</Text>
+          </View>
+          <Text style={[styles.indicatorAmount, { color: colors.expense }]}>
+            -{formatCurrency(totalExpenses)}
+          </Text>
+        </View>
+      </View>
+
+      {/* Transaction List */}
+      <FlatList
+        data={transactions}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <TransactionItem transaction={item} />}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={
+          transactions.length === 0 ? styles.emptyListContent : styles.listContent
+        }
+        ListEmptyComponent={
+          <EmptyState
+            icon="receipt-outline"
+            title="No transactions recorded"
+            subtitle="Your income and expense history will appear here once you add your first transaction."
+          />
+        }
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingTop: spacing.lg,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: spacing.md,
+    marginBottom: spacing.md,
   },
   title: {
     ...typography.h1,
     color: colors.textPrimary,
-    marginBottom: spacing.md,
   },
   subtitle: {
-    ...typography.body,
+    ...typography.caption,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
+  addButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.full,
+    gap: 4,
+    ...shadows.card,
+  },
+  addButtonText: {
+    ...typography.bodyMedium,
+    color: colors.textInverse,
+    fontWeight: '700',
+  },
+  indicatorRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+  },
+  indicatorCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 4,
+    ...shadows.card,
+  },
+  indicatorHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.full,
+  },
+  indicatorLabel: {
+    ...typography.caption,
     color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  indicatorAmount: {
+    ...typography.h2,
+    fontWeight: '700',
+  },
+  listContent: {
+    paddingBottom: spacing.xl,
+  },
+  emptyListContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    paddingBottom: spacing.xl,
   },
 });
