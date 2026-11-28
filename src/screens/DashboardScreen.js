@@ -51,8 +51,8 @@ export default function DashboardScreen() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
-            <Text style={styles.greeting}>Welcome back</Text>
             <Text style={styles.appTitle}>ExpenseFlow</Text>
+            <Text style={styles.greeting}>Welcome back</Text>
           </View>
           <View style={styles.monthBadge}>
             <Ionicons name="calendar-outline" size={14} color={colors.primary} />
@@ -223,6 +223,7 @@ const styles = StyleSheet.create({
   greeting: {
     ...typography.caption,
     color: colors.textMuted,
+    marginTop: 2,
   },
   appTitle: {
     ...typography.h1,
