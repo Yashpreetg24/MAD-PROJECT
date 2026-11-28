@@ -1,50 +1,299 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+
 import Card from '../components/Card';
+import EmptyState from '../components/EmptyState';
 import ScreenContainer from '../components/ScreenContainer';
-import { colors, spacing, typography } from '../theme';
+import SectionHeader from '../components/SectionHeader';
+import TransactionItem from '../components/TransactionItem';
+import { colors, radius, shadows, spacing, typography } from '../theme';
+import { formatCurrency } from '../utils/formatters';
 
 export default function DashboardScreen() {
+  const navigation = useNavigation();
+
+  // Dynamic values will be wired from stored transactions in Phase 3
+  const totalBalance = 0;
+  const totalIncome = 0;
+  const totalExpenses = 0;
+  const monthlyExpenses = 0;
+  const recentTransactions = [];
+
+  const currentMonthLabel = new Date().toLocaleDateString('en-IN', {
+    month: 'long',
+    year: 'numeric',
+  });
+
+  const expenseRatio =
+    totalIncome > 0 ? Math.min(monthlyExpenses / totalIncome, 1) : 0;
+
   return (
-    <ScreenContainer style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.appTitle}>ExpenseFlow</Text>
-        <Text style={styles.subtitle}>Personal Finance Dashboard</Text>
-      </View>
-      <Card>
-        <Text style={styles.cardTitle}>Architecture Ready</Text>
-        <Text style={styles.cardBody}>
-          Screens, theme tokens, constants, and reusable components are organized under src/.
-        </Text>
-      </Card>
+    <ScreenContainer>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View>
+            <Text style={styles.greeting}>Welcome back</Text>
+            <Text style={styles.appTitle}>ExpenseFlow</Text>
+          </View>
+          <View style={styles.monthBadge}>
+            <Ionicons name="calendar-outline" size={14} color={colors.primary} />
+            <Text style={styles.monthBadgeText}>{currentMonthLabel}</Text>
+          </View>
+        </View>
+
+        {/* Total Balance Hero Card */}
+        <View style={styles.balanceCard}>
+          <View style={styles.balanceTopRow}>
+            <Text style={styles.balanceLabel}>Total Balance</Text>
+            <View style={styles.currencyPill}>
+              <Text style={styles.currencyPillText}>INR</Text>
+            </View>
+          </View>
+          <Text style={styles.balanceAmount}>{formatCurrency(totalBalance)}</Text>
+
+          <View style={styles.statsDivider} />
+
+          <View style={styles.incomeExpenseRow}>
+            <View style={styles.statBox}>
+              <View style={[styles.statIcon, { backgroundColor: 'rgba(16, 185, 129, 0.18)' }]}>
+                <Ionicons name="arrow-down" size={16} color={colors.income} />
+              </View>
+              <View>
+                <Text style={styles.statLabel}>Total Income</Text>
+                <Text style={styles.statValue}>{formatCurrency(totalIncome)}</Text>
+              </View>
+            </View>
+
+            <View style={styles.statBox}>
+              <View style={[styles.statIcon, { backgroundColor: 'rgba(239, 68, 68, 0.18)' }]}>
+                <Ionicons name="arrow-up" size={16} color={colors.expense} />
+              </View>
+              <View>
+                <Text style={styles.statLabel}>Total Expenses</Text>
+                <Text style={styles.statValue}>{formatCurrency(totalExpenses)}</Text>
+              </View>
+            </View>
+          </View>
+        </View>
+
+        {/* Quick Action Button */}
+        <TouchableOpacity
+          style={styles.quickAddButton}
+          activeOpacity={0.85}
+          onPress={() => navigation.navigate('AddTransaction')}
+        >
+          <Ionicons name="add-circle" size={22} color={colors.textInverse} />
+          <Text style={styles.quickAddText}>Add Transaction</Text>
+        </TouchableOpacity>
+
+        {/* Monthly Expense Summary */}
+        <SectionHeader
+          title="Spending Overview"
+          actionLabel="Analytics"
+          onActionPress={() => navigation.navigate('Analytics')}
+        />
+        <Card>
+          <View style={styles.summaryRow}>
+            <View>
+              <Text style={styles.summaryLabel}>This Month&apos;s Expenses</Text>
+              <Text style={styles.summaryAmount}>{formatCurrency(monthlyExpenses)}</Text>
+            </View>
+            <View style={styles.summaryIconBox}>
+              <Ionicons name="trending-down-outline" size={22} color={colors.primary} />
+            </View>
+          </View>
+
+          <View style={styles.progressTrack}>
+            <View
+              style={[
+                styles.progressFill,
+                { width: `${Math.round(expenseRatio * 100)}%` },
+              ]}
+            />
+          </View>
+          <Text style={styles.progressCaption}>
+            {totalIncome > 0
+              ? `${Math.round(expenseRatio * 100)}% of total income spent this month`
+              : 'Add income and expenses to track your monthly spending ratio'}
+          </Text>
+        </Card>
+
+        {/* Recent Transactions */}
+        <SectionHeader
+          title="Recent Transactions"
+          actionLabel="See All"
+          onActionPress={() => navigation.navigate('Transactions')}
+        />
+        {recentTransactions.length === 0 ? (
+          <EmptyState
+            icon="receipt-outline"
+            title="No transactions yet"
+            subtitle="Tap Add Transaction above to record your first income or expense."
+          />
+        ) : (
+          recentTransactions.map((item) => (
+            <TransactionItem key={item.id} transaction={item} />
+          ))
+        )}
+      </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingTop: spacing.lg,
+  scrollContent: {
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
   },
   header: {
-    marginBottom: spacing.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  greeting: {
+    ...typography.caption,
+    color: colors.textMuted,
   },
   appTitle: {
     ...typography.h1,
     color: colors.textPrimary,
   },
-  subtitle: {
+  monthBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.full,
+    gap: 6,
+  },
+  monthBadgeText: {
+    ...typography.label,
+    color: colors.primaryDark,
+  },
+  balanceCard: {
+    backgroundColor: colors.textPrimary,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadows.floating,
+  },
+  balanceTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  balanceLabel: {
     ...typography.body,
-    color: colors.textSecondary,
+    color: '#CBD5E1',
+  },
+  currencyPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
+  currencyPillText: {
+    ...typography.label,
+    color: colors.textInverse,
+  },
+  balanceAmount: {
+    ...typography.hero,
+    color: colors.textInverse,
     marginTop: spacing.xs,
   },
-  cardTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
+  statsDivider: {
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
+    marginVertical: spacing.md,
   },
-  cardBody: {
-    ...typography.body,
-    color: colors.textSecondary,
-    lineHeight: 22,
+  incomeExpenseRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  statBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  statIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statLabel: {
+    ...typography.caption,
+    color: '#94A3B8',
+  },
+  statValue: {
+    ...typography.bodyMedium,
+    color: colors.textInverse,
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  quickAddButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md - 2,
+    gap: spacing.sm,
+    ...shadows.card,
+  },
+  quickAddText: {
+    ...typography.bodyMedium,
+    color: colors.textInverse,
+    fontWeight: '700',
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.md,
+  },
+  summaryLabel: {
+    ...typography.caption,
+    color: colors.textMuted,
+    marginBottom: 4,
+  },
+  summaryAmount: {
+    ...typography.h1,
+    color: colors.textPrimary,
+  },
+  summaryIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  progressTrack: {
+    height: 8,
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.full,
+    overflow: 'hidden',
+    marginBottom: spacing.sm,
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+  },
+  progressCaption: {
+    ...typography.caption,
+    color: colors.textMuted,
   },
 });
