@@ -24,6 +24,7 @@ const TAB_ICONS = {
 
 function MainTabs() {
   const insets = useSafeAreaInsets();
+  const bottomPadding = insets.bottom > 0 ? insets.bottom + 4 : 8;
 
   return (
     <Tab.Navigator
@@ -35,9 +36,10 @@ function MainTabs() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: 58 + insets.bottom,
-          paddingBottom: Math.max(insets.bottom, 8),
+          height: 60 + bottomPadding,
+          paddingBottom: bottomPadding,
           paddingTop: 6,
+          paddingHorizontal: 12,
         },
         tabBarLabelStyle: {
           fontSize: 12,
