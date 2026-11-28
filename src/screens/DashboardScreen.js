@@ -52,7 +52,7 @@ export default function DashboardScreen() {
         <View style={styles.header}>
           <View style={styles.headerLeft}>
             <Text style={styles.appTitle}>ExpenseFlow</Text>
-            <Text style={styles.greeting}>Welcome back</Text>
+            <Text style={styles.greeting}>Welcome back!</Text>
           </View>
           <View style={styles.monthBadge}>
             <Ionicons name="calendar-outline" size={14} color={colors.primary} />
