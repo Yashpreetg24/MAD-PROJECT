@@ -1,13 +1,13 @@
 import { getCategoryById, TRANSACTION_TYPES } from '../constants/categories';
+import { parseLocalDate } from './formatters';
 
 /**
  * Check whether an ISO date string (YYYY-MM-DD) falls in the same month & year
  * as the given reference Date.
  */
 export function isInSameMonth(dateString, referenceDate = new Date()) {
-  if (!dateString) return false;
-  const parsed = new Date(dateString);
-  if (Number.isNaN(parsed.getTime())) return false;
+  const parsed = parseLocalDate(dateString);
+  if (!parsed) return false;
   return (
     parsed.getFullYear() === referenceDate.getFullYear() &&
     parsed.getMonth() === referenceDate.getMonth()
@@ -121,8 +121,8 @@ export function calculateMonthlyTrend(transactions, monthCount = 6) {
   }
 
   for (const item of transactions) {
-    const parsed = new Date(item.date);
-    if (Number.isNaN(parsed.getTime())) continue;
+    const parsed = parseLocalDate(item.date);
+    if (!parsed) continue;
     const bucket = buckets.find(
       (b) => b.year === parsed.getFullYear() && b.month === parsed.getMonth()
     );

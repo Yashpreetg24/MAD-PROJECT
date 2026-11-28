@@ -130,7 +130,11 @@ export default function TransactionsScreen() {
             <View style={[styles.dot, { backgroundColor: colors.income }]} />
             <Text style={styles.indicatorLabel}>Income ({incomeCount})</Text>
           </View>
-          <Text style={[styles.indicatorAmount, { color: colors.income }]}>
+          <Text
+            style={[styles.indicatorAmount, { color: colors.income }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             +{formatCurrency(totalIncome)}
           </Text>
         </View>
@@ -140,7 +144,11 @@ export default function TransactionsScreen() {
             <View style={[styles.dot, { backgroundColor: colors.expense }]} />
             <Text style={styles.indicatorLabel}>Expenses ({expenseCount})</Text>
           </View>
-          <Text style={[styles.indicatorAmount, { color: colors.expense }]}>
+          <Text
+            style={[styles.indicatorAmount, { color: colors.expense }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
             -{formatCurrency(totalExpenses)}
           </Text>
         </View>
@@ -269,6 +277,7 @@ export default function TransactionsScreen() {
             />
           )}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={
             filteredTransactions.length === 0
               ? styles.emptyListContent

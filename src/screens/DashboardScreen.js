@@ -23,7 +23,13 @@ export default function DashboardScreen() {
   const navigation = useNavigation();
   const { transactions, summary, isLoading, error } = useTransactions();
 
-  const { totalBalance, totalIncome, totalExpenses, monthlyExpenses } = summary;
+  const {
+    totalBalance,
+    totalIncome,
+    totalExpenses,
+    monthlyIncome,
+    monthlyExpenses,
+  } = summary;
   const recentTransactions = transactions.slice(0, 5);
 
   const currentMonthLabel = new Date().toLocaleDateString('en-IN', {
@@ -31,8 +37,10 @@ export default function DashboardScreen() {
     year: 'numeric',
   });
 
+  const referenceIncome = monthlyIncome > 0 ? monthlyIncome : totalIncome;
   const expenseRatio =
-    totalIncome > 0 ? Math.min(monthlyExpenses / totalIncome, 1) : 0;
+    referenceIncome > 0 ? Math.min(monthlyExpenses / referenceIncome, 1) : 0;
+  const isHighSpend = expenseRatio >= 0.9;
 
   return (
     <ScreenContainer>
@@ -60,7 +68,13 @@ export default function DashboardScreen() {
               <Text style={styles.currencyPillText}>INR</Text>
             </View>
           </View>
-          <Text style={styles.balanceAmount}>{formatCurrency(totalBalance)}</Text>
+          <Text
+            style={styles.balanceAmount}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+          >
+            {formatCurrency(totalBalance)}
+          </Text>
 
           <View style={styles.statsDivider} />
 
@@ -118,13 +132,18 @@ export default function DashboardScreen() {
             <View
               style={[
                 styles.progressFill,
-                { width: `${Math.round(expenseRatio * 100)}%` },
+                {
+                  width: `${Math.round(expenseRatio * 100)}%`,
+                  backgroundColor: isHighSpend ? colors.expense : colors.primary,
+                },
               ]}
             />
           </View>
           <Text style={styles.progressCaption}>
-            {totalIncome > 0
-              ? `${Math.round(expenseRatio * 100)}% of total income spent this month`
+            {referenceIncome > 0
+              ? `${Math.round(expenseRatio * 100)}% of ${
+                  monthlyIncome > 0 ? "this month's" : 'total'
+                } income spent`
               : 'Add income and expenses to track your monthly spending ratio'}
           </Text>
         </Card>

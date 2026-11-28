@@ -14,12 +14,15 @@ import {
   updateTransactionStorage,
 } from '../storage/transactionStorage';
 import { calculateFinancialSummary } from '../utils/calculations';
+import { parseLocalDate } from '../utils/formatters';
 
 const TransactionContext = createContext(null);
 
 function sortByDateDesc(items) {
   return [...items].sort((a, b) => {
-    const dateDiff = new Date(b.date) - new Date(a.date);
+    const dateA = parseLocalDate(a.date)?.getTime() || 0;
+    const dateB = parseLocalDate(b.date)?.getTime() || 0;
+    const dateDiff = dateB - dateA;
     if (dateDiff !== 0) return dateDiff;
     return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
   });

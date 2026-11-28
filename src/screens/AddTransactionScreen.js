@@ -22,15 +22,16 @@ import {
 } from '../constants/categories';
 import { useTransactions } from '../context/TransactionContext';
 import { colors, radius, shadows, spacing, typography } from '../theme';
+import { parseLocalDate, toLocalISODate } from '../utils/formatters';
 
 function getTodayISO() {
-  return new Date().toISOString().split('T')[0];
+  return toLocalISODate(new Date());
 }
 
 function getYesterdayISO() {
   const d = new Date();
   d.setDate(d.getDate() - 1);
-  return d.toISOString().split('T')[0];
+  return toLocalISODate(d);
 }
 
 export default function AddTransactionScreen() {
@@ -88,18 +89,21 @@ export default function AddTransactionScreen() {
     }
 
     const parsedAmount = Number(amount);
-    if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
-      nextErrors.amount = 'Please enter a valid amount greater than 0.';
+    if (
+      !amount.trim() ||
+      !Number.isFinite(parsedAmount) ||
+      parsedAmount <= 0 ||
+      parsedAmount > 100000000
+    ) {
+      nextErrors.amount = 'Enter a valid amount between ₹1 and ₹10,00,00,000.';
     }
 
     if (!category) {
       nextErrors.category = 'Please select a category.';
     }
 
-    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-    const parsedDate = new Date(date);
-    if (!dateRegex.test(date.trim()) || Number.isNaN(parsedDate.getTime())) {
-      nextErrors.date = 'Enter a valid date in YYYY-MM-DD format.';
+    if (!parseLocalDate(date)) {
+      nextErrors.date = 'Enter a valid calendar date in YYYY-MM-DD format.';
     }
 
     setErrors(nextErrors);
