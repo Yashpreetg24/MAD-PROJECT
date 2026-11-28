@@ -100,3 +100,42 @@ export function calculateCategoryBreakdown(
     })
     .sort((a, b) => b.total - a.total);
 }
+
+/**
+ * Build a month-by-month spending summary for the last `monthCount` months.
+ */
+export function calculateMonthlyTrend(transactions, monthCount = 6) {
+  const now = new Date();
+  const buckets = [];
+
+  for (let i = monthCount - 1; i >= 0; i -= 1) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    buckets.push({
+      key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+      label: d.toLocaleDateString('en-IN', { month: 'short' }),
+      year: d.getFullYear(),
+      month: d.getMonth(),
+      expenses: 0,
+      income: 0,
+    });
+  }
+
+  for (const item of transactions) {
+    const parsed = new Date(item.date);
+    if (Number.isNaN(parsed.getTime())) continue;
+    const bucket = buckets.find(
+      (b) => b.year === parsed.getFullYear() && b.month === parsed.getMonth()
+    );
+    if (!bucket) continue;
+
+    const amount = Number(item.amount) || 0;
+    if (item.type === TRANSACTION_TYPES.EXPENSE) {
+      bucket.expenses += amount;
+    } else if (item.type === TRANSACTION_TYPES.INCOME) {
+      bucket.income += amount;
+    }
+  }
+
+  return buckets;
+}
+
