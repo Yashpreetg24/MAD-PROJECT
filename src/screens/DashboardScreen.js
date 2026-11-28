@@ -21,13 +21,9 @@ import { formatCurrency } from '../utils/formatters';
 
 export default function DashboardScreen() {
   const navigation = useNavigation();
-  const { transactions, isLoading, error } = useTransactions();
+  const { transactions, summary, isLoading, error } = useTransactions();
 
-  // Full dynamic calculations will be wired in Milestone 10
-  const totalBalance = 0;
-  const totalIncome = 0;
-  const totalExpenses = 0;
-  const monthlyExpenses = 0;
+  const { totalBalance, totalIncome, totalExpenses, monthlyExpenses } = summary;
   const recentTransactions = transactions.slice(0, 5);
 
   const currentMonthLabel = new Date().toLocaleDateString('en-IN', {

@@ -20,7 +20,10 @@ import { formatCurrency } from '../utils/formatters';
 
 export default function TransactionsScreen() {
   const navigation = useNavigation();
-  const { transactions, isLoading, error, deleteTransaction } = useTransactions();
+  const { transactions, summary, isLoading, error, deleteTransaction } =
+    useTransactions();
+
+  const { incomeCount, expenseCount, totalIncome, totalExpenses } = summary;
 
   const handleDeletePress = (item) => {
     Alert.alert(
@@ -36,11 +39,6 @@ export default function TransactionsScreen() {
       ]
     );
   };
-
-  const incomeCount = 0;
-  const expenseCount = 0;
-  const totalIncome = 0;
-  const totalExpenses = 0;
 
   return (
     <ScreenContainer>

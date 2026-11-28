@@ -1,10 +1,18 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import {
   addTransactionStorage,
   deleteTransactionStorage,
   getTransactions,
   updateTransactionStorage,
 } from '../storage/transactionStorage';
+import { calculateFinancialSummary } from '../utils/calculations';
 
 const TransactionContext = createContext(null);
 
@@ -79,10 +87,16 @@ export function TransactionProvider({ children }) {
     setTransactions(sortByDateDesc(updated));
   }, []);
 
+  const summary = useMemo(
+    () => calculateFinancialSummary(transactions),
+    [transactions]
+  );
+
   return (
     <TransactionContext.Provider
       value={{
         transactions,
+        summary,
         isLoading,
         error,
         reloadTransactions: loadTransactions,
