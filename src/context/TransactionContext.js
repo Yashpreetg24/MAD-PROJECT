@@ -1,7 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { getTransactions } from '../storage/transactionStorage';
+import {
+  addTransactionStorage,
+  getTransactions,
+} from '../storage/transactionStorage';
 
 const TransactionContext = createContext(null);
+
+function sortByDateDesc(items) {
+  return [...items].sort((a, b) => {
+    const dateDiff = new Date(b.date) - new Date(a.date);
+    if (dateDiff !== 0) return dateDiff;
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+  });
+}
+
+function createTransactionId() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
 
 export function TransactionProvider({ children }) {
   const [transactions, setTransactions] = useState([]);
@@ -13,7 +28,7 @@ export function TransactionProvider({ children }) {
       setIsLoading(true);
       setError(null);
       const stored = await getTransactions();
-      setTransactions(stored);
+      setTransactions(sortByDateDesc(stored));
     } catch (err) {
       setError(err?.message || 'Failed to load transactions.');
     } finally {
@@ -25,14 +40,31 @@ export function TransactionProvider({ children }) {
     loadTransactions();
   }, [loadTransactions]);
 
+  const addTransaction = useCallback(async (payload) => {
+    const newTransaction = {
+      id: createTransactionId(),
+      title: payload.title.trim(),
+      amount: Number(payload.amount),
+      type: payload.type,
+      category: payload.category,
+      date: payload.date.trim(),
+      description: payload.description ? payload.description.trim() : '',
+      createdAt: new Date().toISOString(),
+    };
+
+    const updated = await addTransactionStorage(newTransaction);
+    setTransactions(sortByDateDesc(updated));
+    return newTransaction;
+  }, []);
+
   return (
     <TransactionContext.Provider
       value={{
         transactions,
-        setTransactions,
         isLoading,
         error,
         reloadTransactions: loadTransactions,
+        addTransaction,
       }}
     >
       {children}

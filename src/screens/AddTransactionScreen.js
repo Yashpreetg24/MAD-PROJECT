@@ -20,6 +20,7 @@ import {
   INCOME_CATEGORIES,
   TRANSACTION_TYPES,
 } from '../constants/categories';
+import { useTransactions } from '../context/TransactionContext';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 
 function getTodayISO() {
@@ -34,6 +35,7 @@ function getYesterdayISO() {
 
 export default function AddTransactionScreen() {
   const navigation = useNavigation();
+  const { addTransaction } = useTransactions();
 
   const [type, setType] = useState(TRANSACTION_TYPES.EXPENSE);
   const [title, setTitle] = useState('');
@@ -42,6 +44,7 @@ export default function AddTransactionScreen() {
   const [date, setDate] = useState(getTodayISO());
   const [description, setDescription] = useState('');
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const categories =
     type === TRANSACTION_TYPES.INCOME ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
@@ -90,15 +93,28 @@ export default function AddTransactionScreen() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSave = () => {
-    if (!validateForm()) return;
+  const handleSave = async () => {
+    if (!validateForm() || isSubmitting) return;
 
-    // Persistence will be wired in Milestone 8
-    Alert.alert(
-      'Form Validated',
-      `Ready to save ${type} of ${CURRENCY.symbol}${Number(amount).toFixed(2)} for "${title.trim()}".`,
-      [{ text: 'OK', onPress: () => navigation.goBack() }]
-    );
+    try {
+      setIsSubmitting(true);
+      await addTransaction({
+        title,
+        amount,
+        type,
+        category,
+        date,
+        description,
+      });
+      navigation.goBack();
+    } catch (err) {
+      Alert.alert(
+        'Save Failed',
+        err?.message || 'Could not save the transaction. Please try again.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -340,12 +356,15 @@ export default function AddTransactionScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.saveButton}
+              style={[styles.saveButton, isSubmitting && styles.saveButtonDisabled]}
               activeOpacity={0.85}
+              disabled={isSubmitting}
               onPress={handleSave}
             >
               <Ionicons name="checkmark" size={20} color={colors.textInverse} />
-              <Text style={styles.saveButtonText}>Save Transaction</Text>
+              <Text style={styles.saveButtonText}>
+                {isSubmitting ? 'Saving...' : 'Save Transaction'}
+              </Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -540,6 +559,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md - 2,
     gap: 6,
     ...shadows.card,
+  },
+  saveButtonDisabled: {
+    opacity: 0.65,
   },
   saveButtonText: {
     ...typography.bodyMedium,
