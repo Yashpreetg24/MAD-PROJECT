@@ -5,7 +5,7 @@ import { getCategoryById, TRANSACTION_TYPES } from '../constants/categories';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
-export default function TransactionItem({ transaction, onPress }) {
+export default function TransactionItem({ transaction, onPress, onDelete }) {
   const category = getCategoryById(transaction.category);
   const isIncome = transaction.type === TRANSACTION_TYPES.INCOME;
   const amountPrefix = isIncome ? '+' : '-';
@@ -30,6 +30,17 @@ export default function TransactionItem({ transaction, onPress }) {
         {amountPrefix}
         {formatCurrency(transaction.amount)}
       </Text>
+
+      {onDelete ? (
+        <TouchableOpacity
+          style={styles.deleteButton}
+          onPress={onDelete}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="trash-outline" size={18} color={colors.textMuted} />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 
@@ -80,5 +91,9 @@ const styles = StyleSheet.create({
   amount: {
     ...typography.bodyMedium,
     fontWeight: '700',
+  },
+  deleteButton: {
+    marginLeft: spacing.sm,
+    padding: 4,
   },
 });

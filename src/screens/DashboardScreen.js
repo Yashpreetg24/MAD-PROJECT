@@ -158,7 +158,13 @@ export default function DashboardScreen() {
           />
         ) : (
           recentTransactions.map((item) => (
-            <TransactionItem key={item.id} transaction={item} />
+            <TransactionItem
+              key={item.id}
+              transaction={item}
+              onPress={() =>
+                navigation.navigate('AddTransaction', { transaction: item })
+              }
+            />
           ))
         )}
       </ScrollView>

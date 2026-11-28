@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 
 import ScreenContainer from '../components/ScreenContainer';
 import {
@@ -35,14 +35,27 @@ function getYesterdayISO() {
 
 export default function AddTransactionScreen() {
   const navigation = useNavigation();
-  const { addTransaction } = useTransactions();
+  const route = useRoute();
+  const editingTransaction = route.params?.transaction || null;
+  const isEditing = Boolean(editingTransaction);
 
-  const [type, setType] = useState(TRANSACTION_TYPES.EXPENSE);
-  const [title, setTitle] = useState('');
-  const [amount, setAmount] = useState('');
-  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0].id);
-  const [date, setDate] = useState(getTodayISO());
-  const [description, setDescription] = useState('');
+  const { addTransaction, updateTransaction, deleteTransaction } =
+    useTransactions();
+
+  const [type, setType] = useState(
+    editingTransaction?.type || TRANSACTION_TYPES.EXPENSE
+  );
+  const [title, setTitle] = useState(editingTransaction?.title || '');
+  const [amount, setAmount] = useState(
+    editingTransaction ? String(editingTransaction.amount) : ''
+  );
+  const [category, setCategory] = useState(
+    editingTransaction?.category || EXPENSE_CATEGORIES[0].id
+  );
+  const [date, setDate] = useState(editingTransaction?.date || getTodayISO());
+  const [description, setDescription] = useState(
+    editingTransaction?.description || ''
+  );
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -98,14 +111,26 @@ export default function AddTransactionScreen() {
 
     try {
       setIsSubmitting(true);
-      await addTransaction({
-        title,
-        amount,
-        type,
-        category,
-        date,
-        description,
-      });
+      if (isEditing) {
+        await updateTransaction({
+          ...editingTransaction,
+          title,
+          amount,
+          type,
+          category,
+          date,
+          description,
+        });
+      } else {
+        await addTransaction({
+          title,
+          amount,
+          type,
+          category,
+          date,
+          description,
+        });
+      }
       navigation.goBack();
     } catch (err) {
       Alert.alert(
@@ -115,6 +140,34 @@ export default function AddTransactionScreen() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleDelete = () => {
+    if (!editingTransaction) return;
+    Alert.alert(
+      'Delete Transaction',
+      `Are you sure you want to delete "${editingTransaction.title}"?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setIsSubmitting(true);
+              await deleteTransaction(editingTransaction.id);
+              navigation.goBack();
+            } catch (err) {
+              Alert.alert(
+                'Delete Failed',
+                err?.message || 'Could not delete the transaction.'
+              );
+              setIsSubmitting(false);
+            }
+          },
+        },
+      ]
+    );
   };
 
   return (
@@ -132,8 +185,21 @@ export default function AddTransactionScreen() {
           >
             <Ionicons name="close" size={22} color={colors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Add Transaction</Text>
-          <View style={styles.headerSpacer} />
+          <Text style={styles.headerTitle}>
+            {isEditing ? 'Edit Transaction' : 'Add Transaction'}
+          </Text>
+          {isEditing ? (
+            <TouchableOpacity
+              style={styles.headerDeleteButton}
+              onPress={handleDelete}
+              activeOpacity={0.7}
+              disabled={isSubmitting}
+            >
+              <Ionicons name="trash-outline" size={20} color={colors.expense} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerSpacer} />
+          )}
         </View>
 
         <ScrollView
@@ -363,7 +429,11 @@ export default function AddTransactionScreen() {
             >
               <Ionicons name="checkmark" size={20} color={colors.textInverse} />
               <Text style={styles.saveButtonText}>
-                {isSubmitting ? 'Saving...' : 'Save Transaction'}
+                {isSubmitting
+                  ? 'Saving...'
+                  : isEditing
+                  ? 'Update Transaction'
+                  : 'Save Transaction'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -400,6 +470,16 @@ const styles = StyleSheet.create({
   },
   headerSpacer: {
     width: 38,
+  },
+  headerDeleteButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: colors.expenseBg,
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scrollContent: {
     paddingTop: spacing.sm,

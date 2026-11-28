@@ -1,7 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import {
   addTransactionStorage,
+  deleteTransactionStorage,
   getTransactions,
+  updateTransactionStorage,
 } from '../storage/transactionStorage';
 
 const TransactionContext = createContext(null);
@@ -57,6 +59,26 @@ export function TransactionProvider({ children }) {
     return newTransaction;
   }, []);
 
+  const updateTransaction = useCallback(async (payload) => {
+    const updatedTransaction = {
+      ...payload,
+      title: payload.title.trim(),
+      amount: Number(payload.amount),
+      date: payload.date.trim(),
+      description: payload.description ? payload.description.trim() : '',
+      updatedAt: new Date().toISOString(),
+    };
+
+    const updated = await updateTransactionStorage(updatedTransaction);
+    setTransactions(sortByDateDesc(updated));
+    return updatedTransaction;
+  }, []);
+
+  const deleteTransaction = useCallback(async (id) => {
+    const updated = await deleteTransactionStorage(id);
+    setTransactions(sortByDateDesc(updated));
+  }, []);
+
   return (
     <TransactionContext.Provider
       value={{
@@ -65,6 +87,8 @@ export function TransactionProvider({ children }) {
         error,
         reloadTransactions: loadTransactions,
         addTransaction,
+        updateTransaction,
+        deleteTransaction,
       }}
     >
       {children}

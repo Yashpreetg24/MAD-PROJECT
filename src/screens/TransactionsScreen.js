@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Alert,
   FlatList,
   StyleSheet,
   Text,
@@ -19,7 +20,22 @@ import { formatCurrency } from '../utils/formatters';
 
 export default function TransactionsScreen() {
   const navigation = useNavigation();
-  const { transactions, isLoading, error } = useTransactions();
+  const { transactions, isLoading, error, deleteTransaction } = useTransactions();
+
+  const handleDeletePress = (item) => {
+    Alert.alert(
+      'Delete Transaction',
+      `Remove "${item.title}" (${formatCurrency(item.amount)})?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => deleteTransaction(item.id),
+        },
+      ]
+    );
+  };
 
   const incomeCount = 0;
   const expenseCount = 0;
@@ -89,7 +105,15 @@ export default function TransactionsScreen() {
         <FlatList
           data={transactions}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => <TransactionItem transaction={item} />}
+          renderItem={({ item }) => (
+            <TransactionItem
+              transaction={item}
+              onPress={() =>
+                navigation.navigate('AddTransaction', { transaction: item })
+              }
+              onDelete={() => handleDeletePress(item)}
+            />
+          )}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={
             transactions.length === 0 ? styles.emptyListContent : styles.listContent
