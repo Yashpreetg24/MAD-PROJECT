@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import {
   addTransactionStorage,
+  clearAllTransactionsStorage,
   deleteTransactionStorage,
   getTransactions,
   updateTransactionStorage,
@@ -87,6 +88,11 @@ export function TransactionProvider({ children }) {
     setTransactions(sortByDateDesc(updated));
   }, []);
 
+  const clearAllTransactions = useCallback(async () => {
+    await clearAllTransactionsStorage();
+    setTransactions([]);
+  }, []);
+
   const summary = useMemo(
     () => calculateFinancialSummary(transactions),
     [transactions]
@@ -103,6 +109,7 @@ export function TransactionProvider({ children }) {
         addTransaction,
         updateTransaction,
         deleteTransaction,
+        clearAllTransactions,
       }}
     >
       {children}
