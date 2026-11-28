@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
@@ -14,16 +16,75 @@ import { useNavigation } from '@react-navigation/native';
 import EmptyState from '../components/EmptyState';
 import ScreenContainer from '../components/ScreenContainer';
 import TransactionItem from '../components/TransactionItem';
+import {
+  ALL_CATEGORIES,
+  EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
+  TRANSACTION_TYPES,
+} from '../constants/categories';
 import { useTransactions } from '../context/TransactionContext';
 import { colors, radius, shadows, spacing, typography } from '../theme';
 import { formatCurrency } from '../utils/formatters';
+
+const TYPE_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: TRANSACTION_TYPES.INCOME, label: 'Income' },
+  { id: TRANSACTION_TYPES.EXPENSE, label: 'Expenses' },
+];
 
 export default function TransactionsScreen() {
   const navigation = useNavigation();
   const { transactions, summary, isLoading, error, deleteTransaction } =
     useTransactions();
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
   const { incomeCount, expenseCount, totalIncome, totalExpenses } = summary;
+
+  const availableCategories = useMemo(() => {
+    if (typeFilter === TRANSACTION_TYPES.INCOME) return INCOME_CATEGORIES;
+    if (typeFilter === TRANSACTION_TYPES.EXPENSE) return EXPENSE_CATEGORIES;
+    return ALL_CATEGORIES;
+  }, [typeFilter]);
+
+  const filteredTransactions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    return transactions.filter((item) => {
+      if (typeFilter !== 'all' && item.type !== typeFilter) {
+        return false;
+      }
+      if (categoryFilter !== 'all' && item.category !== categoryFilter) {
+        return false;
+      }
+      if (query) {
+        const titleMatch = item.title?.toLowerCase().includes(query);
+        const descMatch = item.description?.toLowerCase().includes(query);
+        if (!titleMatch && !descMatch) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [transactions, typeFilter, categoryFilter, searchQuery]);
+
+  const hasActiveFilters =
+    searchQuery.trim().length > 0 ||
+    typeFilter !== 'all' ||
+    categoryFilter !== 'all';
+
+  const handleTypeFilterChange = (nextType) => {
+    setTypeFilter(nextType);
+    setCategoryFilter('all');
+  };
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setTypeFilter('all');
+    setCategoryFilter('all');
+  };
 
   const handleDeletePress = (item) => {
     Alert.alert(
@@ -47,8 +108,8 @@ export default function TransactionsScreen() {
         <View>
           <Text style={styles.title}>Transactions</Text>
           <Text style={styles.subtitle}>
-            {transactions.length}{' '}
-            {transactions.length === 1 ? 'entry' : 'entries'} recorded
+            {filteredTransactions.length} of {transactions.length}{' '}
+            {transactions.length === 1 ? 'entry' : 'entries'}
           </Text>
         </View>
 
@@ -85,6 +146,101 @@ export default function TransactionsScreen() {
         </View>
       </View>
 
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <Ionicons name="search-outline" size={18} color={colors.textMuted} />
+        <TextInput
+          style={styles.searchInput}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder="Search by title or description..."
+          placeholderTextColor={colors.textMuted}
+        />
+        {searchQuery.length > 0 ? (
+          <TouchableOpacity onPress={() => setSearchQuery('')}>
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        ) : null}
+      </View>
+
+      {/* Type Filter Tabs */}
+      <View style={styles.typeFilterRow}>
+        {TYPE_FILTERS.map((tab) => {
+          const isActive = typeFilter === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              style={[styles.typeTab, isActive && styles.typeTabActive]}
+              activeOpacity={0.8}
+              onPress={() => handleTypeFilterChange(tab.id)}
+            >
+              <Text
+                style={[styles.typeTabText, isActive && styles.typeTabTextActive]}
+              >
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* Category Filter Chips */}
+      <View style={styles.categoryScrollWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryScrollContent}
+        >
+          <TouchableOpacity
+            style={[
+              styles.categoryPill,
+              categoryFilter === 'all' && styles.categoryPillActive,
+            ]}
+            onPress={() => setCategoryFilter('all')}
+          >
+            <Text
+              style={[
+                styles.categoryPillText,
+                categoryFilter === 'all' && styles.categoryPillTextActive,
+              ]}
+            >
+              All Categories
+            </Text>
+          </TouchableOpacity>
+
+          {availableCategories.map((cat) => {
+            const isSelected = categoryFilter === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[
+                  styles.categoryPill,
+                  isSelected && {
+                    backgroundColor: cat.bgColor,
+                    borderColor: cat.color,
+                  },
+                ]}
+                onPress={() => setCategoryFilter(cat.id)}
+              >
+                <Ionicons
+                  name={cat.icon}
+                  size={14}
+                  color={isSelected ? cat.color : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.categoryPillText,
+                    isSelected && { color: cat.color, fontWeight: '700' },
+                  ]}
+                >
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       {/* Transaction List */}
       {isLoading ? (
         <View style={styles.centerState}>
@@ -101,7 +257,7 @@ export default function TransactionsScreen() {
         </View>
       ) : (
         <FlatList
-          data={transactions}
+          data={filteredTransactions}
           keyExtractor={(item) => item.id}
           renderItem={({ item }) => (
             <TransactionItem
@@ -114,14 +270,33 @@ export default function TransactionsScreen() {
           )}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={
-            transactions.length === 0 ? styles.emptyListContent : styles.listContent
+            filteredTransactions.length === 0
+              ? styles.emptyListContent
+              : styles.listContent
           }
           ListEmptyComponent={
-            <EmptyState
-              icon="receipt-outline"
-              title="No transactions recorded"
-              subtitle="Your income and expense history will appear here once you add your first transaction."
-            />
+            hasActiveFilters ? (
+              <View>
+                <EmptyState
+                  icon="filter-outline"
+                  title="No matching transactions"
+                  subtitle="Try adjusting your search or selected filters."
+                />
+                <TouchableOpacity
+                  style={styles.resetButton}
+                  activeOpacity={0.85}
+                  onPress={resetFilters}
+                >
+                  <Text style={styles.resetButtonText}>Reset Filters</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <EmptyState
+                icon="receipt-outline"
+                title="No transactions recorded"
+                subtitle="Your income and expense history will appear here once you add your first transaction."
+              />
+            )
           }
         />
       )}
@@ -196,6 +371,82 @@ const styles = StyleSheet.create({
     ...typography.h2,
     fontWeight: '700',
   },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: spacing.sm,
+    marginBottom: spacing.sm,
+    gap: spacing.sm,
+  },
+  searchInput: {
+    flex: 1,
+    ...typography.body,
+    color: colors.textPrimary,
+    paddingVertical: 2,
+  },
+  typeFilterRow: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    padding: 4,
+    marginBottom: spacing.sm,
+    gap: 4,
+  },
+  typeTab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.xs + 4,
+    borderRadius: radius.sm,
+  },
+  typeTabActive: {
+    backgroundColor: colors.surface,
+    ...shadows.card,
+  },
+  typeTabText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  typeTabTextActive: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  categoryScrollWrapper: {
+    marginBottom: spacing.md,
+  },
+  categoryScrollContent: {
+    gap: spacing.sm,
+    paddingRight: spacing.md,
+  },
+  categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md - 4,
+    paddingVertical: 6,
+    gap: 6,
+  },
+  categoryPillActive: {
+    backgroundColor: colors.primaryLight,
+    borderColor: colors.primary,
+  },
+  categoryPillText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  categoryPillTextActive: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
   listContent: {
     paddingBottom: spacing.xl,
   },
@@ -213,5 +464,18 @@ const styles = StyleSheet.create({
   stateText: {
     ...typography.body,
     color: colors.textSecondary,
+  },
+  resetButton: {
+    alignSelf: 'center',
+    marginTop: spacing.md,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.full,
+  },
+  resetButtonText: {
+    ...typography.bodyMedium,
+    color: colors.primaryDark,
+    fontWeight: '700',
   },
 });
