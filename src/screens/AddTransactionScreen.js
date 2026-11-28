@@ -1,31 +1,549 @@
-import React from 'react';
-import { StyleSheet, Text } from 'react-native';
-import Card from '../components/Card';
+import React, { useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+
 import ScreenContainer from '../components/ScreenContainer';
-import { colors, spacing, typography } from '../theme';
+import {
+  CURRENCY,
+  EXPENSE_CATEGORIES,
+  INCOME_CATEGORIES,
+  TRANSACTION_TYPES,
+} from '../constants/categories';
+import { colors, radius, shadows, spacing, typography } from '../theme';
+
+function getTodayISO() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getYesterdayISO() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+}
 
 export default function AddTransactionScreen() {
+  const navigation = useNavigation();
+
+  const [type, setType] = useState(TRANSACTION_TYPES.EXPENSE);
+  const [title, setTitle] = useState('');
+  const [amount, setAmount] = useState('');
+  const [category, setCategory] = useState(EXPENSE_CATEGORIES[0].id);
+  const [date, setDate] = useState(getTodayISO());
+  const [description, setDescription] = useState('');
+  const [errors, setErrors] = useState({});
+
+  const categories =
+    type === TRANSACTION_TYPES.INCOME ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+
+  const handleTypeChange = (nextType) => {
+    setType(nextType);
+    const defaultCat =
+      nextType === TRANSACTION_TYPES.INCOME
+        ? INCOME_CATEGORIES[0].id
+        : EXPENSE_CATEGORIES[0].id;
+    setCategory(defaultCat);
+    if (errors.category) {
+      setErrors((prev) => ({ ...prev, category: null }));
+    }
+  };
+
+  const clearError = (field) => {
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: null }));
+    }
+  };
+
+  const validateForm = () => {
+    const nextErrors = {};
+
+    if (!title.trim()) {
+      nextErrors.title = 'Please enter a transaction title.';
+    }
+
+    const parsedAmount = Number(amount);
+    if (!amount.trim() || Number.isNaN(parsedAmount) || parsedAmount <= 0) {
+      nextErrors.amount = 'Please enter a valid amount greater than 0.';
+    }
+
+    if (!category) {
+      nextErrors.category = 'Please select a category.';
+    }
+
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    const parsedDate = new Date(date);
+    if (!dateRegex.test(date.trim()) || Number.isNaN(parsedDate.getTime())) {
+      nextErrors.date = 'Enter a valid date in YYYY-MM-DD format.';
+    }
+
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSave = () => {
+    if (!validateForm()) return;
+
+    // Persistence will be wired in Milestone 8
+    Alert.alert(
+      'Form Validated',
+      `Ready to save ${type} of ${CURRENCY.symbol}${Number(amount).toFixed(2)} for "${title.trim()}".`,
+      [{ text: 'OK', onPress: () => navigation.goBack() }]
+    );
+  };
+
   return (
-    <ScreenContainer style={styles.container}>
-      <Text style={styles.title}>Add Transaction</Text>
-      <Card>
-        <Text style={styles.subtitle}>Record a new income or expense entry here.</Text>
-      </Card>
+    <ScreenContainer>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.closeButton}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="close" size={22} color={colors.textPrimary} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Add Transaction</Text>
+          <View style={styles.headerSpacer} />
+        </View>
+
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Transaction Type Segmented Control */}
+          <View style={styles.typeToggle}>
+            <TouchableOpacity
+              style={[
+                styles.typeButton,
+                type === TRANSACTION_TYPES.EXPENSE && styles.typeButtonExpenseActive,
+              ]}
+              activeOpacity={0.8}
+              onPress={() => handleTypeChange(TRANSACTION_TYPES.EXPENSE)}
+            >
+              <Ionicons
+                name="arrow-up-circle-outline"
+                size={18}
+                color={
+                  type === TRANSACTION_TYPES.EXPENSE
+                    ? colors.textInverse
+                    : colors.textSecondary
+                }
+              />
+              <Text
+                style={[
+                  styles.typeButtonText,
+                  type === TRANSACTION_TYPES.EXPENSE && styles.typeButtonTextActive,
+                ]}
+              >
+                Expense
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.typeButton,
+                type === TRANSACTION_TYPES.INCOME && styles.typeButtonIncomeActive,
+              ]}
+              activeOpacity={0.8}
+              onPress={() => handleTypeChange(TRANSACTION_TYPES.INCOME)}
+            >
+              <Ionicons
+                name="arrow-down-circle-outline"
+                size={18}
+                color={
+                  type === TRANSACTION_TYPES.INCOME
+                    ? colors.textInverse
+                    : colors.textSecondary
+                }
+              />
+              <Text
+                style={[
+                  styles.typeButtonText,
+                  type === TRANSACTION_TYPES.INCOME && styles.typeButtonTextActive,
+                ]}
+              >
+                Income
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Amount Input */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Amount ({CURRENCY.code})</Text>
+            <View
+              style={[
+                styles.amountInputRow,
+                errors.amount && styles.inputErrorBorder,
+              ]}
+            >
+              <Text style={styles.currencySymbol}>{CURRENCY.symbol}</Text>
+              <TextInput
+                style={styles.amountInput}
+                value={amount}
+                onChangeText={(text) => {
+                  setAmount(text);
+                  clearError('amount');
+                }}
+                placeholder="0.00"
+                placeholderTextColor={colors.textMuted}
+                keyboardType="decimal-pad"
+              />
+            </View>
+            {errors.amount ? (
+              <Text style={styles.errorText}>{errors.amount}</Text>
+            ) : null}
+          </View>
+
+          {/* Title Input */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Title</Text>
+            <TextInput
+              style={[styles.input, errors.title && styles.inputErrorBorder]}
+              value={title}
+              onChangeText={(text) => {
+                setTitle(text);
+                clearError('title');
+              }}
+              placeholder="e.g., Groceries, Metro card, Freelance project"
+              placeholderTextColor={colors.textMuted}
+              maxLength={60}
+            />
+            {errors.title ? (
+              <Text style={styles.errorText}>{errors.title}</Text>
+            ) : null}
+          </View>
+
+          {/* Category Selector */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Category</Text>
+            <View style={styles.categoryGrid}>
+              {categories.map((cat) => {
+                const isSelected = category === cat.id;
+                return (
+                  <TouchableOpacity
+                    key={cat.id}
+                    style={[
+                      styles.categoryChip,
+                      isSelected && {
+                        borderColor: cat.color,
+                        backgroundColor: cat.bgColor,
+                      },
+                    ]}
+                    activeOpacity={0.75}
+                    onPress={() => {
+                      setCategory(cat.id);
+                      clearError('category');
+                    }}
+                  >
+                    <Ionicons
+                      name={cat.icon}
+                      size={16}
+                      color={isSelected ? cat.color : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.categoryChipText,
+                        isSelected && { color: cat.color, fontWeight: '700' },
+                      ]}
+                    >
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {errors.category ? (
+              <Text style={styles.errorText}>{errors.category}</Text>
+            ) : null}
+          </View>
+
+          {/* Date Input */}
+          <View style={styles.fieldGroup}>
+            <View style={styles.dateHeaderRow}>
+              <Text style={styles.label}>Date (YYYY-MM-DD)</Text>
+              <View style={styles.dateQuickChips}>
+                <TouchableOpacity
+                  style={styles.quickDateChip}
+                  onPress={() => {
+                    setDate(getTodayISO());
+                    clearError('date');
+                  }}
+                >
+                  <Text style={styles.quickDateText}>Today</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.quickDateChip}
+                  onPress={() => {
+                    setDate(getYesterdayISO());
+                    clearError('date');
+                  }}
+                >
+                  <Text style={styles.quickDateText}>Yesterday</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+            <TextInput
+              style={[styles.input, errors.date && styles.inputErrorBorder]}
+              value={date}
+              onChangeText={(text) => {
+                setDate(text);
+                clearError('date');
+              }}
+              placeholder="YYYY-MM-DD"
+              placeholderTextColor={colors.textMuted}
+              maxLength={10}
+            />
+            {errors.date ? (
+              <Text style={styles.errorText}>{errors.date}</Text>
+            ) : null}
+          </View>
+
+          {/* Optional Description */}
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Description (Optional)</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={description}
+              onChangeText={setDescription}
+              placeholder="Add notes or payment details..."
+              placeholderTextColor={colors.textMuted}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              maxLength={200}
+            />
+          </View>
+
+          {/* Action Buttons */}
+          <View style={styles.actionsRow}>
+            <TouchableOpacity
+              style={styles.cancelButton}
+              activeOpacity={0.8}
+              onPress={() => navigation.goBack()}
+            >
+              <Text style={styles.cancelButtonText}>Cancel</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.saveButton}
+              activeOpacity={0.85}
+              onPress={handleSave}
+            >
+              <Ionicons name="checkmark" size={20} color={colors.textInverse} />
+              <Text style={styles.saveButtonText}>Save Transaction</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    paddingTop: spacing.lg,
+  flex: {
+    flex: 1,
   },
-  title: {
-    ...typography.h1,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  closeButton: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    ...typography.h2,
     color: colors.textPrimary,
+  },
+  headerSpacer: {
+    width: 38,
+  },
+  scrollContent: {
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xl,
+  },
+  typeToggle: {
+    flexDirection: 'row',
+    backgroundColor: colors.surfaceAlt,
+    borderRadius: radius.md,
+    padding: 4,
+    marginBottom: spacing.lg,
+    gap: 4,
+  },
+  typeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radius.sm + 2,
+    gap: 6,
+  },
+  typeButtonExpenseActive: {
+    backgroundColor: colors.expense,
+  },
+  typeButtonIncomeActive: {
+    backgroundColor: colors.income,
+  },
+  typeButtonText: {
+    ...typography.bodyMedium,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  typeButtonTextActive: {
+    color: colors.textInverse,
+  },
+  fieldGroup: {
     marginBottom: spacing.md,
   },
-  subtitle: {
-    ...typography.body,
+  label: {
+    ...typography.label,
     color: colors.textSecondary,
+    marginBottom: spacing.xs + 2,
+    textTransform: 'uppercase',
+  },
+  amountInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  currencySymbol: {
+    ...typography.h1,
+    color: colors.textPrimary,
+    marginRight: spacing.sm,
+  },
+  amountInput: {
+    flex: 1,
+    ...typography.h1,
+    color: colors.textPrimary,
+    paddingVertical: 4,
+  },
+  input: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 4,
+    ...typography.body,
+    color: colors.textPrimary,
+  },
+  textArea: {
+    minHeight: 84,
+    paddingTop: spacing.sm + 4,
+  },
+  inputErrorBorder: {
+    borderColor: colors.expense,
+  },
+  errorText: {
+    ...typography.caption,
+    color: colors.expense,
+    marginTop: 4,
+  },
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.full,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: spacing.sm,
+    gap: 6,
+  },
+  categoryChipText: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    fontWeight: '500',
+  },
+  dateHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs + 2,
+  },
+  dateQuickChips: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  quickDateChip: {
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+  },
+  quickDateText: {
+    ...typography.label,
+    color: colors.primaryDark,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  cancelButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md - 2,
+  },
+  cancelButtonText: {
+    ...typography.bodyMedium,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  saveButton: {
+    flex: 2,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: spacing.md - 2,
+    gap: 6,
+    ...shadows.card,
+  },
+  saveButtonText: {
+    ...typography.bodyMedium,
+    color: colors.textInverse,
+    fontWeight: '700',
   },
 });
